@@ -86,13 +86,13 @@ function verdictFor(d: DeploymentDashboard): Verdict {
       detail: `${d.unreplaced_binaries.join(", ")} could not be replaced — a running process held the file.`,
     };
   }
-  if (d.source_is_ahead) {
+  if (d.source_changed) {
     return {
       tone: "warning",
       icon: GitCommitHorizontal,
-      label: "Source is ahead",
+      label: "Source has changed",
       detail:
-        "There are commits the installed binaries do not contain. Commit again or run scripts/deploy.ps1.",
+        "Rebuilding would produce different binaries than the ones installed. Commit the change, or run scripts/deploy.ps1 to install it now.",
     };
   }
   if (d.deployed_dirty) {
@@ -255,7 +255,7 @@ export function DeploymentPanel() {
               <dd
                 className={cn(
                   "mt-0.5 font-mono text-sm tabular-nums",
-                  deployment.source_is_ahead ? "text-warning" : "text-foreground",
+                  deployment.source_changed ? "text-warning" : "text-foreground",
                 )}
               >
                 {shortSha(deployment.head_commit)}

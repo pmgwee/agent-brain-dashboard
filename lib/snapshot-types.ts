@@ -118,8 +118,12 @@ export interface DeploymentDashboard {
   deployed_branch: string | null;
   deployed_at: string | null;
   head_commit: string | null;
-  /** The source tree has commits the installed binaries do not contain. */
-  source_is_ahead: boolean;
+  /**
+   * Rebuilding now would produce different binaries than the ones installed. Determined by
+   * hashing the build inputs, so a docs-only commit does not raise it and an uncommitted
+   * source edit does.
+   */
+  source_changed: boolean;
   /** Built from a working tree with uncommitted changes. */
   deployed_dirty: boolean;
   binaries: DeployedBinary[];

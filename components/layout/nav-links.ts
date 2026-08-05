@@ -4,6 +4,7 @@ import {
   Gauge,
   HardDrive,
   LayoutDashboard,
+  Rocket,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,6 +22,7 @@ export interface NavItem {
 export const navItems: NavItem[] = [
   { label: "Overview", href: "#top", icon: LayoutDashboard },
   { label: "Service", href: "#service", icon: Activity },
+  { label: "Deployment", href: "#deployment", icon: Rocket },
   { label: "Storage", href: "#storage", icon: HardDrive },
   { label: "Projects", href: "#projects", icon: FolderGit2 },
   { label: "Token baseline", href: "#tokens", icon: Gauge },

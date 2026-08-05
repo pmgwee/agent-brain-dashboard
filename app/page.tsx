@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Reveal } from "@/components/ui/reveal";
 import { DashboardHeader } from "@/features/dashboard/dashboard-header";
 import { ServiceHealthPanel } from "@/features/service-health/service-health-panel";
+import { DeploymentPanel } from "@/features/deployment/deployment-panel";
 import { StoragePanel } from "@/features/storage/storage-panel";
 import { ProjectsPanel } from "@/features/projects/projects-panel";
 import { TokenBaselinePanel } from "@/features/token-baseline/token-baseline-panel";
@@ -27,6 +28,12 @@ export default function DashboardPage() {
         <Reveal>
           <section id="service" className="scroll-mt-20">
             <ServiceHealthPanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section id="deployment" className="scroll-mt-20">
+            <DeploymentPanel />
           </section>
         </Reveal>
 

@@ -95,11 +95,47 @@ export interface HealthDashboard {
   any_binary_missing: boolean;
 }
 
+export interface DeployedBinary {
+  name: string;
+  present: boolean;
+  /** False when the file on disk is not what the deploy recorded writing. */
+  matches_manifest: boolean;
+  sha256: string | null;
+}
+
+/**
+ * Whether the installed binaries match the source they were built from.
+ *
+ * Unlike the rest of the snapshot, `deployed_at` is an RFC 3339 string rather than a
+ * `BrainTime` array: it originates in the deploy script's manifest, which PowerShell writes
+ * as ISO text, and the Rust side round-trips it unchanged.
+ */
+export interface DeploymentDashboard {
+  /** False when no deploy has ever run — "unknown", not "stale". */
+  configured: boolean;
+  status: "never" | "running" | "succeeded" | "failed";
+  deployed_commit: string | null;
+  deployed_branch: string | null;
+  deployed_at: string | null;
+  head_commit: string | null;
+  /** The source tree has commits the installed binaries do not contain. */
+  source_is_ahead: boolean;
+  /** Built from a working tree with uncommitted changes. */
+  deployed_dirty: boolean;
+  binaries: DeployedBinary[];
+  drifted_binaries: string[];
+  unreplaced_binaries: string[];
+  error: string | null;
+  /** The one bit worth alerting on. */
+  up_to_date: boolean;
+}
+
 export interface DashboardSnapshot {
   schema_version: number;
   generated_at: BrainTime;
   brain_home: string;
   service: ServiceDashboard;
+  deployment: DeploymentDashboard;
   projects: ProjectDashboard[];
   storage: StorageDashboard;
   health: HealthDashboard;

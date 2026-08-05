@@ -1,0 +1,57 @@
+import { Shell } from "@/components/layout/shell";
+import { PageHeader } from "@/components/ui/page-header";
+import { Reveal } from "@/components/ui/reveal";
+import { DashboardHeader } from "@/features/dashboard/dashboard-header";
+import { ServiceHealthPanel } from "@/features/service-health/service-health-panel";
+import { StoragePanel } from "@/features/storage/storage-panel";
+import { ProjectsPanel } from "@/features/projects/projects-panel";
+import { TokenBaselinePanel } from "@/features/token-baseline/token-baseline-panel";
+import { CoordinationPanel } from "@/features/coordination/coordination-panel";
+
+export default function DashboardPage() {
+  return (
+    <Shell>
+      <div className="space-y-6">
+        <section id="top" className="scroll-mt-20 space-y-6">
+          <Reveal>
+            <PageHeader
+              title="Brain dashboard"
+              description="Health, storage, providers, and delivery monitoring for the secondary brain."
+            />
+          </Reveal>
+          <Reveal delay={0.05}>
+            <DashboardHeader />
+          </Reveal>
+        </section>
+
+        <Reveal>
+          <section id="service" className="scroll-mt-20">
+            <ServiceHealthPanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section id="storage" className="scroll-mt-20">
+            <StoragePanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section id="projects" className="scroll-mt-20">
+            <ProjectsPanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section id="tokens" className="scroll-mt-20">
+            <TokenBaselinePanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <CoordinationPanel />
+        </Reveal>
+      </div>
+    </Shell>
+  );
+}

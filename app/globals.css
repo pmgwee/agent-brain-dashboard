@@ -1,0 +1,414 @@
+@import "tailwindcss";
+
+/* =========================================================================
+   Custom variants (Tailwind v4) — REQUIRED for touch parity (spec §3)
+   - dark:        next-themes toggles `.dark` on <html>
+   - hover-capable: hover-revealed controls fall back to visible on touch
+   ========================================================================= */
+@custom-variant dark (&:is(.dark *));
+@custom-variant hover-capable (@media (hover: hover));
+
+/* =========================================================================
+   Design tokens — OKLCH so tint/shade stays perceptually even (spec §2)
+   ========================================================================= */
+
+:root {
+  color-scheme: light;
+  --radius: 0.85rem;
+
+  /* Motion */
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 300ms;
+  --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Surfaces & text */
+  --background: oklch(0.985 0.002 265);
+  --foreground: oklch(0.22 0.01 265);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.975 0.003 265);
+  --muted: oklch(0.955 0.004 265);
+  --muted-foreground: oklch(0.52 0.012 265);
+  --border: oklch(0.905 0.004 265);
+  --input: oklch(0.92 0.004 265);
+  --ring: oklch(0.6 0.15 275);
+
+  /* Brand */
+  --primary: oklch(0.55 0.17 278);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.955 0.004 265);
+  --accent-foreground: oklch(0.22 0.01 265);
+
+  /* Semantic */
+  --success: oklch(0.6 0.14 165);
+  --warning: oklch(0.66 0.13 70);
+  --danger: oklch(0.58 0.19 22);
+  --info: oklch(0.58 0.13 245);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.155 0.005 274);
+  --foreground: oklch(0.96 0.004 265);
+  --surface: oklch(0.194 0.006 274);
+  --surface-2: oklch(0.23 0.007 274);
+  --muted: oklch(0.248 0.007 274);
+  --muted-foreground: oklch(0.7 0.014 274);
+  --border: oklch(0.3 0.008 274);
+  --input: oklch(0.32 0.008 274);
+  --ring: oklch(0.72 0.12 278);
+
+  --primary: oklch(0.75 0.13 280);
+  --primary-foreground: oklch(0.16 0.02 280);
+  --accent: oklch(0.27 0.008 274);
+  --accent-foreground: oklch(0.96 0.004 265);
+
+  --success: oklch(0.8 0.14 165);
+  --warning: oklch(0.84 0.12 84);
+  --danger: oklch(0.72 0.16 20);
+  --info: oklch(0.76 0.1 240);
+}
+
+/* Domain accent palette — shared across both themes (spec §2) */
+:root {
+  --cat-streaming: oklch(0.72 0.16 15);
+  --cat-utilities: oklch(0.8 0.12 75);
+  --cat-telecom: oklch(0.72 0.14 195);
+  --cat-saas: oklch(0.72 0.13 248);
+  --cat-ai: oklch(0.74 0.15 292);
+  --cat-music: oklch(0.74 0.17 342);
+  --cat-gaming: oklch(0.77 0.15 150);
+  --cat-productivity: oklch(0.79 0.11 205);
+  --cat-finance: oklch(0.78 0.14 142);
+  --cat-education: oklch(0.83 0.13 96);
+  --cat-cloud: oklch(0.79 0.1 232);
+  --cat-news: oklch(0.58 0.14 257);
+  --cat-health: oklch(0.74 0.14 165);
+  --cat-other: oklch(0.72 0.02 265);
+}
+
+/* Harness accents — for the brain's three agents (used by event dots/charts) */
+:root {
+  --harness-claude-code: oklch(0.72 0.16 25); /* warm amber */
+  --harness-codex: oklch(0.72 0.13 248); /* indigo */
+  --harness-hermes: oklch(0.74 0.15 150); /* green */
+}
+
+/* =========================================================================
+   Expose tokens to Tailwind via @theme inline (spec §2)
+   `inline` makes utilities resolve through the CSS vars so .dark swaps at
+   runtime — no rebuild, no flash.
+   ========================================================================= */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+
+  /* shadcn alias */
+  --color-destructive: var(--danger);
+
+  /* Domain accents */
+  --color-cat-streaming: var(--cat-streaming);
+  --color-cat-utilities: var(--cat-utilities);
+  --color-cat-telecom: var(--cat-telecom);
+  --color-cat-saas: var(--cat-saas);
+  --color-cat-ai: var(--cat-ai);
+  --color-cat-music: var(--cat-music);
+  --color-cat-gaming: var(--cat-gaming);
+  --color-cat-productivity: var(--cat-productivity);
+  --color-cat-finance: var(--cat-finance);
+  --color-cat-education: var(--cat-education);
+  --color-cat-cloud: var(--cat-cloud);
+  --color-cat-news: var(--cat-news);
+  --color-cat-health: var(--cat-health);
+  --color-cat-other: var(--cat-other);
+
+  /* Harness */
+  --color-harness-claude-code: var(--harness-claude-code);
+  --color-harness-codex: var(--harness-codex);
+  --color-harness-hermes: var(--harness-hermes);
+
+  /* Radii derived from one --radius */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  /* Fonts (variables set by next/font on <html>) */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* =========================================================================
+   Base layer
+   ========================================================================= */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    color: var(--foreground);
+    /* Fixed two-radial tinted gradient over background — premium depth */
+    background:
+      radial-gradient(
+        1100px 760px at 12% -12%,
+        color-mix(in oklch, var(--primary) 12%, transparent),
+        transparent 58%
+      ),
+      radial-gradient(
+        900px 680px at 112% 6%,
+        color-mix(in oklch, var(--info) 9%, transparent),
+        transparent 54%
+      ),
+      var(--background);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
+    color: var(--foreground);
+  }
+
+  /* Refined scrollbars globally (spec §5.8) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 16%, transparent)
+      transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-color: color-mix(in oklch, var(--foreground) 16%, transparent);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklch, var(--foreground) 26%, transparent);
+    background-clip: content-box;
+  }
+}
+
+/* =========================================================================
+   Component classes — the effects catalog (spec §5)
+   ========================================================================= */
+@layer components {
+  /* 5.1 — Glass shell panels (sidebar, header, bottom nav) */
+  .glass {
+    background: color-mix(in oklch, var(--surface) 72%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  /* 5.1 — Default soft elevation for cards */
+  .card-elevated {
+    box-shadow:
+      0 1px 0 0 color-mix(in oklch, var(--foreground) 5%, transparent) inset,
+      0 20px 40px -24px rgba(0, 0, 0, 0.08);
+  }
+  .dark .card-elevated {
+    box-shadow:
+      0 1px 0 0 color-mix(in oklch, white 6%, transparent) inset,
+      0 20px 40px -24px rgba(0, 0, 0, 0.7);
+  }
+
+  /* 5.1 — Apple-iOS-26 floating glass pill (floating bars only) */
+  .liquid-glass {
+    position: relative;
+    background: color-mix(in oklch, var(--surface) 46%, transparent);
+    backdrop-filter: blur(30px) saturate(180%) brightness(1.06);
+    -webkit-backdrop-filter: blur(30px) saturate(180%) brightness(1.06);
+    border: 1px solid color-mix(in oklch, var(--foreground) 16%, transparent);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in oklch, var(--foreground) 28%, transparent),
+      inset 0 -1px 1px 0 color-mix(in oklch, var(--foreground) 6%, transparent),
+      0 1px 2px 0 rgba(0, 0, 0, 0.18),
+      0 14px 40px -12px rgba(0, 0, 0, 0.55);
+  }
+  .liquid-glass::before {
+    /* specular top sheen */
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--foreground) 30%, transparent),
+      transparent 38%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* 5.1 — opt-in grain (dark hero/login only; never the data body) */
+  .grain {
+    position: relative;
+  }
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.03;
+    mix-blend-mode: overlay;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* 5.2 — Skeleton shimmer */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: color-mix(in oklch, var(--foreground) 7%, transparent);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklch, var(--foreground) 9%, transparent),
+      transparent
+    );
+    animation: skeleton-sheen 1.5s ease-in-out infinite;
+  }
+
+  /* 5.2 — Top route-progress bar */
+  .route-bar {
+    transform-origin: 0 50%;
+    will-change: transform, opacity;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--primary) 70%, transparent),
+      var(--primary),
+      var(--ring)
+    );
+    box-shadow: 0 0 10px color-mix(in oklch, var(--primary) 60%, transparent);
+  }
+  .route-bar[data-state="loading"] {
+    opacity: 1;
+    animation: route-bar-creep 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+  }
+  .route-bar[data-state="done"] {
+    opacity: 0;
+    transform: scaleX(1);
+    transition:
+      transform 0.2s ease-out,
+      opacity 0.35s ease-out 0.15s;
+  }
+  .route-bar[data-state="idle"] {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+
+  /* 5.7 — Equalizer pulse (ambient; used sparingly) */
+  .eq-bar {
+    animation: eq-bounce 0.9s ease-in-out infinite;
+    transform-origin: bottom;
+  }
+}
+
+/* =========================================================================
+   Keyframes
+   ========================================================================= */
+@keyframes skeleton-sheen {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes route-bar-creep {
+  0% {
+    transform: scaleX(0.02);
+  }
+  40% {
+    transform: scaleX(0.35);
+  }
+  75% {
+    transform: scaleX(0.68);
+  }
+  100% {
+    transform: scaleX(0.9);
+  }
+}
+
+@keyframes eq-bounce {
+  0%,
+  100% {
+    height: 0.45rem;
+  }
+  50% {
+    height: 0.7rem;
+  }
+}
+
+/* =========================================================================
+   Reduced-motion global guard (spec §4) — non-negotiable
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton::after {
+    animation: none;
+  }
+  .route-bar[data-state="loading"] {
+    animation: none;
+    transform: scaleX(0.9);
+  }
+  .eq-bar {
+    animation: none;
+    height: 0.6rem;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

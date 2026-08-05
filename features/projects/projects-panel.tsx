@@ -1,0 +1,176 @@
+"use client";
+
+import { FolderGit2 } from "lucide-react";
+
+import { cn } from "@/lib/utils";
+import { formatBytes, formatNumber, formatRelativeTime, parseBrainTime } from "@/lib/brain";
+import { useDashboard } from "@/lib/hooks/use-dashboard";
+import type { ProjectDashboard, ProviderState } from "@/lib/snapshot-types";
+import { SectionHeader } from "@/components/ui/section-header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CountUp } from "@/components/ui/count-up";
+import { Stagger, StaggerItem } from "@/components/ui/stagger";
+import { EmptyState } from "@/components/ui/empty-state";
+
+function HealthDot({ healthy }: { healthy: boolean }) {
+  return (
+    <span
+      role="img"
+      className={cn("size-2 shrink-0 rounded-full", healthy ? "bg-success" : "bg-danger")}
+      aria-label={healthy ? "healthy" : "unhealthy"}
+    />
+  );
+}
+
+function HarnessDot({
+  label,
+  count,
+  color,
+}: {
+  label: string;
+  count: number;
+  color: string;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+      <span className="size-2 rounded-full" style={{ background: color }} aria-hidden="true" />
+      <span className="tabular-nums text-foreground">{formatNumber(count)}</span>
+      <span className="hidden sm:inline">{label}</span>
+    </span>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-surface-2/40 px-2.5 py-2">
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{value}</p>
+    </div>
+  );
+}
+
+function providerLabel(provider: string): string {
+  if (provider === "codegraph") return "CodeGraph";
+  if (provider === "llmwiki") return "LLM Wiki";
+  return provider;
+}
+
+function ProviderBadge({ p }: { p: ProviderState }) {
+  const on = p.enabled && p.usable;
+  return (
+    <span
+      title={p.detail}
+      className={cn(
+        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]",
+        on
+          ? "border-success/30 bg-success/10 text-success"
+          : "border-border/60 bg-muted/50 text-muted-foreground",
+      )}
+    >
+      <span className={cn("size-1.5 rounded-full", on ? "bg-success" : "bg-muted-foreground/50")} />
+      {providerLabel(p.provider)}
+    </span>
+  );
+}
+
+function ProjectCard({ p }: { p: ProjectDashboard }) {
+  const latest = parseBrainTime(p.latest_event_at);
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <HealthDot healthy={p.healthy} />
+            <h3 className="truncate text-sm font-semibold tracking-tight text-foreground">
+              {p.display_name}
+            </h3>
+          </div>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {formatRelativeTime(latest)}
+          </span>
+        </div>
+
+        <div>
+          <p className="text-2xl font-semibold tabular-nums text-foreground">
+            <CountUp value={p.persisted_events} />
+          </p>
+          <p className="text-xs text-muted-foreground">persisted events</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          <HarnessDot label="Claude Code" count={p.events_by_harness.claude_code} color="var(--color-harness-claude-code)" />
+          <HarnessDot label="Codex" count={p.events_by_harness.codex} color="var(--color-harness-codex)" />
+          <HarnessDot label="Hermes" count={p.events_by_harness.hermes} color="var(--color-harness-hermes)" />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <Stat label="Backlog" value={p.backlog_bytes ? formatBytes(p.backlog_bytes) : "0 B"} />
+          <Stat label="Quarantined" value={<CountUp value={p.quarantined_records} />} />
+          <Stat label="Gaps" value={<CountUp value={p.unresolved_capture_gaps} />} />
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {p.providers.map((pr) => (
+            <ProviderBadge key={pr.provider} p={pr} />
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ProjectCardSkeleton() {
+  return (
+    <Card>
+      <CardContent className="space-y-4 p-5">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-4 w-full" />
+        <div className="grid grid-cols-3 gap-2">
+          <Skeleton className="h-12 rounded-lg" />
+          <Skeleton className="h-12 rounded-lg" />
+          <Skeleton className="h-12 rounded-lg" />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function ProjectsPanel() {
+  const { data, isLoading } = useDashboard();
+  const projects = data?.projects ?? [];
+
+  return (
+    <div>
+      <SectionHeader
+        title="Projects"
+        description="Registered projects, event throughput, and provider state"
+      />
+
+      {projects.length === 0 && !isLoading ? (
+        <div className="mt-4 rounded-2xl border border-border/60 bg-surface/40">
+          <EmptyState
+            icon={FolderGit2}
+            title="No projects registered"
+            description="Register a project with the brain CLI to see it here."
+          />
+        </div>
+      ) : (
+        <Stagger className="mt-4 grid gap-3 sm:grid-cols-2">
+          {isLoading
+            ? Array.from({ length: 2 }).map((_, i) => (
+                <StaggerItem key={i}>
+                  <ProjectCardSkeleton />
+                </StaggerItem>
+              ))
+            : projects.map((p) => (
+                <StaggerItem key={p.project_id}>
+                  <ProjectCard p={p} />
+                </StaggerItem>
+              ))}
+        </Stagger>
+      )}
+    </div>
+  );
+}

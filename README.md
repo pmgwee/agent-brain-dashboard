@@ -134,7 +134,7 @@ The `/api/snapshot` route picks its source by env at runtime:
 
 | Env present | Mode | Source |
 |---|---|---|
-| `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` | remote | Upstash Redis (prod) |
+| `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`) | remote | Upstash Redis (prod) |
 | `BRAIN_EXECUTABLE` + `BRAIN_HOME` | local | spawn the brain CLI (dev) |
 | neither | — | `500 not-configured` |
 
@@ -146,7 +146,7 @@ setup** — keep it in local mode and it spawns the CLI as before.
 ```bash
 npm i -g vercel                # if not installed
 vercel link                    # link this repo to the Vercel project
-vercel integration add upstash # provisions UPSTASH_REDIS_REST_URL + _TOKEN in the project
+vercel integration add upstash # provisions KV_REST_API_URL + KV_REST_API_TOKEN in the project
 vercel env pull .env.local --yes  # pull those vars locally so the pusher can authenticate
 ```
 

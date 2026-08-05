@@ -57,8 +57,11 @@ loadDotenvLocal();
 
 const exe = process.env.BRAIN_EXECUTABLE;
 const home = process.env.BRAIN_HOME;
-const url = process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+// Accept either naming: Vercel's Upstash integration provisions KV_REST_API_*,
+// a directly-created Upstash DB uses UPSTASH_REDIS_REST_*.
+const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const token =
+  process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
 function fail(message) {
   console.error(`[push-snapshot] ${message}`);
@@ -70,7 +73,8 @@ if (!exe || !home) {
 }
 if (!url || !token) {
   fail(
-    "UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set. " +
+    "No Upstash Redis creds found. Set KV_REST_API_URL + KV_REST_API_TOKEN " +
+      "(Vercel provisioned) or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN. " +
       "Run `vercel env pull .env.local --yes` after `vercel integration add upstash`.",
   );
 }
@@ -84,12 +88,12 @@ try {
     windowsHide: true,
   });
 
-  // Validate before storing so a malformed run can't poison the dashboard.
-  JSON.parse(stdout);
-
-  // Store the raw JSON string; the API route parses it back on read. Two keys:
-  // the snapshot itself, and a wall-clock pushed_at for staleness checks.
-  await redis.set(SNAPSHOT_KEY, stdout);
+  // Parse to validate (so a malformed run can't poison the dashboard) AND so the
+  // Upstash client serializes it as JSON — it round-trips back to an object on
+  // read, avoiding any double-encoding. Two keys: the snapshot itself, and a
+  // wall-clock pushed_at for staleness checks.
+  const snapshot = JSON.parse(stdout);
+  await redis.set(SNAPSHOT_KEY, snapshot);
   await redis.set(PUSHED_AT_KEY, String(Date.now()));
 
   console.log(`[push-snapshot] ok — ${stdout.length} bytes stored at ${SNAPSHOT_KEY}`);

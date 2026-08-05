@@ -39,29 +39,35 @@ type Mode = "remote" | "local";
 type Cached = { at: number; mode: Mode; payload: unknown } | null;
 let cache: Cached = null;
 
+/**
+ * Resolve Upstash REST creds from either naming convention. Vercel's marketplace
+ * integration provisions `KV_REST_API_*`; a directly-created Upstash DB uses
+ * `UPSTASH_REDIS_REST_*`. Same values, different names — accept both.
+ */
+function redisConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  return url && token ? { url, token } : null;
+}
+
 function chooseMode(): Mode | "not-configured" {
-  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-    return "remote";
-  }
-  if (process.env.BRAIN_EXECUTABLE && process.env.BRAIN_HOME) {
-    return "local";
-  }
+  if (redisConfig()) return "remote";
+  if (process.env.BRAIN_EXECUTABLE && process.env.BRAIN_HOME) return "local";
   return "not-configured";
 }
 
 /** Lazy constructor — never called at module load, so missing env can't break the build. */
 function getRedis(): Redis {
-  return new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL!,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-  });
+  // chooseMode() guarantees redisConfig() is non-null before this is called.
+  return new Redis(redisConfig()!);
 }
 
 type Result = { status: number; body: unknown };
 
 async function readRemote(): Promise<Result> {
-  const raw = await getRedis().get<string>(SNAPSHOT_KEY);
-  if (!raw) {
+  const data = await getRedis().get<unknown>(SNAPSHOT_KEY);
+  if (data == null || data === "") {
     return {
       status: 503,
       body: {
@@ -71,7 +77,10 @@ async function readRemote(): Promise<Result> {
       },
     };
   }
-  return { status: 200, body: JSON.parse(raw) };
+  // The Upstash client auto-deserializes JSON on read, so `data` is usually the
+  // parsed object already. If a raw string was stored instead, parse it here.
+  const payload = typeof data === "string" ? JSON.parse(data) : data;
+  return { status: 200, body: payload };
 }
 
 async function readLocal(): Promise<Result> {
@@ -94,7 +103,7 @@ export async function GET() {
       {
         error: "not-configured",
         detail:
-          "Set UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (remote), or BRAIN_EXECUTABLE + BRAIN_HOME (local), in your environment.",
+          "Set KV_REST_API_URL + KV_REST_API_TOKEN (Vercel Upstash integration) or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (remote), or BRAIN_EXECUTABLE + BRAIN_HOME (local), in your environment.",
       },
       { status: 500, headers: { "Cache-Control": "no-store" } },
     );

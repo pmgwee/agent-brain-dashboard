@@ -5,7 +5,12 @@ import { FolderGit2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBytes, formatNumber, formatRelativeTime, parseBrainTime } from "@/lib/brain";
 import { useDashboard } from "@/lib/hooks/use-dashboard";
-import type { EmbeddingCoverage, ProjectDashboard, ProviderState } from "@/lib/snapshot-types";
+import type {
+  ConsolidationQueue,
+  EmbeddingCoverage,
+  ProjectDashboard,
+  ProviderState,
+} from "@/lib/snapshot-types";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,6 +53,64 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
       <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{value}</p>
     </div>
   );
+}
+
+/**
+ * Consolidation queue state.
+ *
+ * A backlog here is invisible from anywhere else: memories simply arrive more slowly, which looks
+ * exactly like a project where less happened. The live brain sat at 2,084 pending against 2,285
+ * completed with three dead letters, and nothing said so.
+ *
+ * The dead-letter reason is shown rather than only counted, because a count says something is
+ * stuck and only the reason says whether it is stuck on you or on the provider — the difference
+ * between waiting out a rate limit and fixing a bug.
+ */
+function ConsolidationState({ c }: { c: ConsolidationQueue }) {
+  const outstanding = c.pending + c.leased;
+  const done = c.completed;
+  const total = outstanding + done;
+  const percent = total > 0 ? Math.round((done / total) * 100) : 100;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-2 text-[11px]">
+        <span className="text-muted-foreground">
+          {outstanding === 0 ? "Consolidation caught up" : "Consolidation backlog"}
+        </span>
+        <span className="tabular-nums text-muted-foreground">
+          {outstanding > 0
+            ? `${outstanding.toLocaleString()} queued`
+            : `${done.toLocaleString()} jobs`}
+        </span>
+      </div>
+      <div
+        className="h-1 overflow-hidden rounded-full bg-muted/60"
+        role="progressbar"
+        aria-label="Consolidation progress"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className={cn("h-full rounded-full", outstanding === 0 ? "bg-success" : "bg-warning")}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      {c.dead_letter > 0 && (
+        <p className="pt-0.5 text-[11px] text-danger" title={c.last_dead_letter ?? undefined}>
+          {c.dead_letter} dead-lettered
+          {c.last_dead_letter ? ` — ${firstClause(c.last_dead_letter)}` : ""}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The useful head of a stored error: the reason, without the payload it quotes. */
+function firstClause(error: string): string {
+  const cut = error.indexOf("; content was:");
+  const head = cut > 0 ? error.slice(0, cut) : error;
+  return head.length > 90 ? `${head.slice(0, 90)}…` : head;
 }
 
 /**
@@ -155,6 +218,8 @@ function ProjectCard({ p }: { p: ProjectDashboard }) {
           <Stat label="Quarantined" value={<CountUp value={p.quarantined_records} />} />
           <Stat label="Gaps" value={<CountUp value={p.unresolved_capture_gaps} />} />
         </div>
+
+        <ConsolidationState c={p.consolidation} />
 
         <EmbeddingProgress e={p.embeddings} />
 

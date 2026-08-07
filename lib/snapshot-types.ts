@@ -70,6 +70,21 @@ export interface EmbeddingCoverage {
   events_remaining: number;
 }
 
+/**
+ * The consolidation queue for one project.
+ *
+ * `last_dead_letter` is carried because a count answers "is something stuck" and only the reason
+ * answers "is it stuck on me or on the provider" — the difference between waiting out a rate limit
+ * and fixing a bug.
+ */
+export interface ConsolidationQueue {
+  pending: number;
+  leased: number;
+  completed: number;
+  dead_letter: number;
+  last_dead_letter: string | null;
+}
+
 export interface ProjectDashboard {
   project_id: string;
   display_name: string;
@@ -82,6 +97,7 @@ export interface ProjectDashboard {
   unresolved_capture_gaps: number;
   active_schema_drifts: number;
   memory_records: number;
+  consolidation: ConsolidationQueue;
   embeddings: EmbeddingCoverage;
   ledger_bytes: number;
   providers: ProviderState[];

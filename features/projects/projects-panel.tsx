@@ -5,7 +5,7 @@ import { FolderGit2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatBytes, formatNumber, formatRelativeTime, parseBrainTime } from "@/lib/brain";
 import { useDashboard } from "@/lib/hooks/use-dashboard";
-import type { ProjectDashboard, ProviderState } from "@/lib/snapshot-types";
+import type { EmbeddingCoverage, ProjectDashboard, ProviderState } from "@/lib/snapshot-types";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,6 +46,52 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="rounded-lg border border-border/60 bg-surface-2/40 px-2.5 py-2">
       <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{value}</p>
+    </div>
+  );
+}
+
+/**
+ * Vector index progress.
+ *
+ * Search quality depends on how much of the corpus has been embedded, and a partly-built index
+ * behaves exactly like a finished one that happens to miss things — so the state gets a row of
+ * its own rather than being inferred from a silence.
+ */
+function EmbeddingProgress({ e }: { e: EmbeddingCoverage }) {
+  if (!e.model_installed) {
+    return (
+      <p className="text-[11px] text-muted-foreground">
+        No embedding model — retrieval is keyword-only
+      </p>
+    );
+  }
+  const done = e.memories_embedded + e.events_embedded;
+  const total = done + e.memories_remaining + e.events_remaining;
+  const percent = total > 0 ? Math.round((done / total) * 100) : 100;
+  const complete = total === 0 || done === total;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between text-[11px]">
+        <span className="text-muted-foreground">
+          {complete ? "Vector index complete" : "Building vector index"}
+        </span>
+        <span className="tabular-nums text-muted-foreground">
+          {done.toLocaleString()} / {total.toLocaleString()}
+        </span>
+      </div>
+      <div
+        className="h-1 overflow-hidden rounded-full bg-muted/60"
+        role="progressbar"
+        aria-label="Vector index coverage"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className={cn("h-full rounded-full", complete ? "bg-success" : "bg-primary")}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
     </div>
   );
 }
@@ -109,6 +155,8 @@ function ProjectCard({ p }: { p: ProjectDashboard }) {
           <Stat label="Quarantined" value={<CountUp value={p.quarantined_records} />} />
           <Stat label="Gaps" value={<CountUp value={p.unresolved_capture_gaps} />} />
         </div>
+
+        <EmbeddingProgress e={p.embeddings} />
 
         <div className="flex flex-wrap gap-1.5">
           {p.providers.map((pr) => (

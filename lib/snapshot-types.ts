@@ -55,6 +55,21 @@ export interface DeliverySummary {
   mean_tokens: number;
 }
 
+/**
+ * Vector index coverage for one project.
+ *
+ * `model_installed` is separate from the counts deliberately. Zero embedded with no model is a
+ * brain working exactly as designed on keyword search; zero embedded *with* a model is a backfill
+ * that is not running. A count alone cannot tell those apart.
+ */
+export interface EmbeddingCoverage {
+  model_installed: boolean;
+  memories_embedded: number;
+  memories_remaining: number;
+  events_embedded: number;
+  events_remaining: number;
+}
+
 export interface ProjectDashboard {
   project_id: string;
   display_name: string;
@@ -67,6 +82,7 @@ export interface ProjectDashboard {
   unresolved_capture_gaps: number;
   active_schema_drifts: number;
   memory_records: number;
+  embeddings: EmbeddingCoverage;
   ledger_bytes: number;
   providers: ProviderState[];
   deliveries_today: DeliverySummary;

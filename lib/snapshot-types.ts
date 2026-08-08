@@ -224,6 +224,69 @@ export interface RetrievalDashboard {
   rerank: RerankState;
 }
 
+/**
+ * Mirrors `ConfigDashboard` in `crates/brain-cli/src/config_panel.rs`.
+ *
+ * Every delivery defect this project has hit had the same shape: the configuration looked right
+ * and the capability was absent. So no setting appears here without the fact that decides whether
+ * it does anything — a path with whether that file exists, a provider with whether its variable
+ * resolves. Render them as a pair or the panel is decoration.
+ */
+export interface HarnessWiring {
+  harness: string;
+  settings_path: string;
+  settings_present: boolean;
+  events: string[];
+  hook_executable: string | null;
+  hook_executable_present: boolean;
+  /** Non-zero means a second brain entry on one event: it fires twice, and both compile. */
+  duplicate_registrations: number;
+  mcp: McpWiring | null;
+  detail: string;
+}
+
+export interface McpWiring {
+  config_path: string;
+  server_name: string;
+  command: string;
+  command_present: boolean;
+}
+
+export interface ScheduledJob {
+  task_name: string;
+  cadence: string;
+  does: string;
+  installed: boolean;
+}
+
+/**
+ * A credential the brain expects in the environment — named, never valued. `present_in_this_session`
+ * is the CLI's view; the service runs under Task Scheduler with its own environment, so a false
+ * here is a question rather than a verdict and must be rendered as one.
+ */
+export interface CredentialBinding {
+  provider: string;
+  variable: string;
+  present_in_this_session: boolean;
+  detail: string;
+}
+
+export interface BudgetContract {
+  normal_tokens: [number, number];
+  hard_max_tokens: number;
+  mid_session_tokens: number;
+  mid_session_memories: number;
+  max_pushes_per_session: number;
+  detail: string;
+}
+
+export interface ConfigDashboard {
+  harnesses: HarnessWiring[];
+  schedule: ScheduledJob[];
+  credentials: CredentialBinding[];
+  budget: BudgetContract;
+}
+
 export interface DashboardSnapshot {
   schema_version: number;
   generated_at: BrainTime;
@@ -234,4 +297,5 @@ export interface DashboardSnapshot {
   storage: StorageDashboard;
   health: HealthDashboard;
   retrieval: RetrievalDashboard;
+  config: ConfigDashboard;
 }

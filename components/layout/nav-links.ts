@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Rocket,
   Search,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
 
@@ -28,4 +29,5 @@ export const navItems: NavItem[] = [
   { label: "Projects", href: "#projects", icon: FolderGit2 },
   { label: "Retrieval", href: "#retrieval", icon: Search },
   { label: "Token baseline", href: "#tokens", icon: Gauge },
+  { label: "Configuration", href: "#config", icon: SlidersHorizontal },
 ];

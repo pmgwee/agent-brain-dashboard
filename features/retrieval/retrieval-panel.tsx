@@ -1,7 +1,5 @@
 "use client";
 
-import { Search } from "lucide-react";
-
 import { cn } from "@/lib/utils";
 import { useDashboard } from "@/lib/hooks/use-dashboard";
 import type { RerankState, RetrievalChannel, RetrievalDashboard } from "@/lib/snapshot-types";
@@ -153,9 +151,6 @@ export function RetrievalPanel() {
           <Retrieval retrieval={retrieval} />
         )}
       </div>
-      <p className="sr-only">
-        <Search aria-hidden="true" />
-      </p>
     </div>
   );
 }

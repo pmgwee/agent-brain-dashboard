@@ -85,6 +85,19 @@ export interface ConsolidationQueue {
   last_dead_letter: string | null;
 }
 
+/**
+ * What the brain's memories are doing, as opposed to how many there are.
+ *
+ * A count says the brain is growing. These say whether it is being *used* — the distinction
+ * between remembering and merely storing.
+ */
+export interface LifecycleSummary {
+  never_retrieved: number;
+  stale: number;
+  unlinked: number;
+  withdrawn: number;
+}
+
 export interface ProjectDashboard {
   project_id: string;
   display_name: string;
@@ -97,6 +110,7 @@ export interface ProjectDashboard {
   unresolved_capture_gaps: number;
   active_schema_drifts: number;
   memory_records: number;
+  lifecycle: LifecycleSummary;
   consolidation: ConsolidationQueue;
   embeddings: EmbeddingCoverage;
   ledger_bytes: number;

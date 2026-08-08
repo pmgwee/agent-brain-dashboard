@@ -8,6 +8,7 @@ import { useDashboard } from "@/lib/hooks/use-dashboard";
 import type {
   ConsolidationQueue,
   EmbeddingCoverage,
+  LifecycleSummary,
   ProjectDashboard,
   ProviderState,
 } from "@/lib/snapshot-types";
@@ -51,6 +52,63 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="rounded-lg border border-border/60 bg-surface-2/40 px-2.5 py-2">
       <p className="text-[11px] text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-sm font-medium tabular-nums text-foreground">{value}</p>
+    </div>
+  );
+}
+
+
+/**
+ * What the memories are doing, not how many there are.
+ *
+ * A memory count says the brain is growing. It cannot say whether anything is being used, which is
+ * the difference between remembering and merely storing — and the reason a brain can look healthy
+ * while quietly becoming a write-only archive.
+ *
+ * Nothing here is a defect. Every figure is an observation whose meaning is in the trend, so the
+ * panel states them and stops.
+ */
+function Lifecycle({ l, total }: { l: LifecycleSummary; total: number }) {
+  if (total === 0) return null;
+  const used = total - l.never_retrieved;
+  const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
+  return (
+    <div className="space-y-1.5">
+      <p className="text-[11px] text-muted-foreground">Memory lifecycle</p>
+      <div className="grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-4">
+        <LifecycleStat label="retrieved" value={used} percent={pct(used)} tone="good" />
+        <LifecycleStat label="stale" value={l.stale} percent={pct(l.stale)} tone="warn" />
+        <LifecycleStat label="unlinked" value={l.unlinked} percent={pct(l.unlinked)} tone="warn" />
+        <LifecycleStat label="withdrawn" value={l.withdrawn} percent={pct(l.withdrawn)} tone="mute" />
+      </div>
+    </div>
+  );
+}
+
+function LifecycleStat({
+  label,
+  value,
+  percent,
+  tone,
+}: {
+  label: string;
+  value: number;
+  percent: number;
+  tone: "good" | "warn" | "mute";
+}) {
+  return (
+    <div className="rounded-md border border-border/60 bg-surface-2/40 px-2 py-1.5">
+      <p
+        className={cn(
+          "tabular-nums font-medium",
+          tone === "good" && "text-success",
+          tone === "warn" && value > 0 && "text-warning",
+          (tone === "mute" || value === 0) && "text-muted-foreground",
+        )}
+      >
+        {value.toLocaleString()}
+        <span className="ml-1 text-[10px] font-normal text-muted-foreground">{percent}%</span>
+      </p>
+      <p className="text-[10px] text-muted-foreground">{label}</p>
     </div>
   );
 }
@@ -218,6 +276,8 @@ function ProjectCard({ p }: { p: ProjectDashboard }) {
           <Stat label="Quarantined" value={<CountUp value={p.quarantined_records} />} />
           <Stat label="Gaps" value={<CountUp value={p.unresolved_capture_gaps} />} />
         </div>
+
+        <Lifecycle l={p.lifecycle} total={p.memory_records} />
 
         <ConsolidationState c={p.consolidation} />
 

@@ -180,6 +180,50 @@ export interface DeploymentDashboard {
   up_to_date: boolean;
 }
 
+/**
+ * How retrieval is configured, and which of its stages can actually fire.
+ *
+ * Mirrors `RetrievalDashboard` in `crates/brain-cli/src/dashboard.rs` by hand — nothing enforces
+ * the correspondence, and a mismatch renders as plausible-looking wrong data.
+ */
+export interface RetrievalConfiguration {
+  rrf_k: number;
+  bm25_weight: number;
+  vector_weight: number;
+  graph_weight: number;
+  fusion_depth: number;
+  max_hits_per_session: number;
+  rerank_depth: number;
+}
+
+export interface RetrievalChannel {
+  name: string;
+  weight: number;
+  /** Whether this channel can contribute at all right now. */
+  available: boolean;
+  detail: string;
+}
+
+/**
+ * Installed and on are separate booleans because they fail differently and both silently.
+ * Installed-but-off is the normal state, and a reader shown only "installed" would reasonably
+ * conclude their searches were being re-ranked when none of them were.
+ */
+export interface RerankState {
+  installed: boolean;
+  on_by_default: boolean;
+  depth: number;
+  measured_ms_per_candidate: number;
+  detail: string;
+}
+
+export interface RetrievalDashboard {
+  fusion: string;
+  configuration: RetrievalConfiguration;
+  channels: RetrievalChannel[];
+  rerank: RerankState;
+}
+
 export interface DashboardSnapshot {
   schema_version: number;
   generated_at: BrainTime;
@@ -189,4 +233,5 @@ export interface DashboardSnapshot {
   projects: ProjectDashboard[];
   storage: StorageDashboard;
   health: HealthDashboard;
+  retrieval: RetrievalDashboard;
 }

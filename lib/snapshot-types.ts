@@ -265,6 +265,54 @@ export interface ExplainResult {
   query_plan: string[];
 }
 
+/**
+ * Replay projections. Mirrors `crates/brain-cli/src/replay.rs`.
+ *
+ * Timestamps here are RFC 3339 strings, not the 9-element array the snapshot uses elsewhere — the
+ * replay types serialise with `time::serde::rfc3339` because they are read by a route rather than
+ * by the snapshot bridge.
+ */
+export interface ReplaySession {
+  native_session_id: string;
+  event_count: number;
+  last_event_at: string;
+}
+
+/** One turn as the list renders it: a preview, and whether it is one. */
+export interface ReplayTurn {
+  event_id: string;
+  event_type: string;
+  harness: string;
+  occurred_at: string;
+  preview: string;
+  characters: number;
+  truncated: boolean;
+}
+
+export interface ReplayPage {
+  native_session_id: string;
+  /** The whole session, not the page — a pager with no total is a scroll bar with no thumb. */
+  total_events: number;
+  offset: number;
+  limit: number;
+  turns: ReplayTurn[];
+}
+
+/** One event whole, which is what expanding a citation fetches. Never a session. */
+export interface ReplayEvent {
+  event_id: string;
+  native_session_id: string;
+  event_type: string;
+  harness: string;
+  occurred_at: string;
+  source_locator: string;
+  git_branch: string | null;
+  git_head: string | null;
+  /** Null when the event carries no text — a state change rather than a turn. */
+  content: string | null;
+  payload: unknown;
+}
+
 export interface SearchError {
   error: string;
   detail: string;

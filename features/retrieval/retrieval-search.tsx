@@ -5,6 +5,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { ExplainHit, ExplainResult, ProjectDashboard } from "@/lib/snapshot-types";
 import { Button } from "@/components/ui/button";
+import { CitedEvent } from "@/features/replay/cited-event";
 
 /**
  * Run a query through the brain's own retrieval, and show why each hit ranked where it did.
@@ -42,7 +43,7 @@ function Rank({ label, value }: { label: string; value: number | null }) {
   );
 }
 
-function Hit({ hit }: { hit: ExplainHit }) {
+function Hit({ hit, project }: { hit: ExplainHit; project: string }) {
   const keywordBlind = hit.events_rank === null && hit.memories_rank === null;
   return (
     <li className="space-y-1.5 rounded-lg border border-border/60 bg-surface-2/40 px-3 py-2.5">
@@ -81,6 +82,15 @@ function Hit({ hit }: { hit: ExplainHit }) {
       >
         {hit.verdict}
       </p>
+      {/*
+        Only event hits open. A memory's id is a memory id, and asking the replay route for it
+        would be a lookup that is *correctly* a miss — a 404 rendered as "not held here" reads as a
+        bug rather than as the type mismatch it is. A memory's own provenance is its evidence list,
+        which is a different control on a different surface.
+      */}
+      {hit.source === "event" && (
+        <CitedEvent eventId={hit.id} project={project} />
+      )}
     </li>
   );
 }
@@ -183,7 +193,7 @@ export function RetrievalSearch({ projects }: { projects: ProjectDashboard[] }) 
         <>
           <ul className="space-y-1.5">
             {result.hits.map((hit) => (
-              <Hit key={hit.id} hit={hit} />
+              <Hit key={hit.id} hit={hit} project={project} />
             ))}
           </ul>
           <p className="text-[11px] leading-snug text-muted-foreground">

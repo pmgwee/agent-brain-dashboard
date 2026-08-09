@@ -9,6 +9,7 @@ import { ProjectsPanel } from "@/features/projects/projects-panel";
 import { TokenBaselinePanel } from "@/features/token-baseline/token-baseline-panel";
 import { CoordinationPanel } from "@/features/coordination/coordination-panel";
 import { ConfigPanel } from "@/features/config/config-panel";
+import { ReplayPanel } from "@/features/replay/replay-panel";
 import { RetrievalPanel } from "@/features/retrieval/retrieval-panel";
 
 export default function DashboardPage() {
@@ -54,6 +55,12 @@ export default function DashboardPage() {
         <Reveal>
           <section id="retrieval" className="scroll-mt-20">
             <RetrievalPanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section id="replay" className="scroll-mt-20">
+            <ReplayPanel />
           </section>
         </Reveal>
 

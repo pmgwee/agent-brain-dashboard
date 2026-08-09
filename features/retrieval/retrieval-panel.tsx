@@ -2,10 +2,16 @@
 
 import { cn } from "@/lib/utils";
 import { useDashboard } from "@/lib/hooks/use-dashboard";
-import type { RerankState, RetrievalChannel, RetrievalDashboard } from "@/lib/snapshot-types";
+import type {
+  ProjectDashboard,
+  RerankState,
+  RetrievalChannel,
+  RetrievalDashboard,
+} from "@/lib/snapshot-types";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RetrievalSearch } from "./retrieval-search";
 
 /**
  * One retrieval channel: its weight, and whether it can fire.
@@ -84,7 +90,13 @@ function Rerank({ rerank }: { rerank: RerankState }) {
   );
 }
 
-function Retrieval({ retrieval }: { retrieval: RetrievalDashboard }) {
+function Retrieval({
+  retrieval,
+  projects,
+}: {
+  retrieval: RetrievalDashboard;
+  projects: ProjectDashboard[];
+}) {
   const maxWeight = Math.max(...retrieval.channels.map((c) => c.weight), 0);
   const unavailable = retrieval.channels.filter((c) => !c.available);
   return (
@@ -105,6 +117,8 @@ function Retrieval({ retrieval }: { retrieval: RetrievalDashboard }) {
         </div>
 
         <Rerank rerank={retrieval.rerank} />
+
+        <RetrievalSearch projects={projects} />
 
         {unavailable.length > 0 && (
           <p className="text-[11px] leading-snug text-muted-foreground">
@@ -148,7 +162,7 @@ export function RetrievalPanel() {
         {isLoading || !retrieval ? (
           <RetrievalSkeleton />
         ) : (
-          <Retrieval retrieval={retrieval} />
+          <Retrieval retrieval={retrieval} projects={data?.projects ?? []} />
         )}
       </div>
     </div>

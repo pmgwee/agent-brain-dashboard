@@ -217,6 +217,41 @@ export interface RerankState {
   detail: string;
 }
 
+/**
+ * One hit from `brain explain --json`, which is a search plus the reason it ranked where it did.
+ *
+ * The per-channel ranks are `null` when that channel did not return the hit at all, and that is the
+ * most informative thing on the row: a hit with `events_rank: null` and `memories_rank: null` was
+ * found only by meaning or by shared evidence, which is exactly what the vector and graph channels
+ * exist for and what a keyword-only search would have missed.
+ */
+export interface ExplainHit {
+  title: string;
+  /** "event" or "memory". */
+  source: string;
+  id: string;
+  fused_rank: number;
+  events_rank: number | null;
+  memories_rank: number | null;
+  rank_score: number;
+  /** A sentence naming which channel found it — written by the CLI, rendered verbatim. */
+  verdict: string;
+}
+
+export interface ExplainResult {
+  project_id: string;
+  query: string;
+  /** False when no embedding model is installed, in which case the vector channel is absent. */
+  vector_available: boolean;
+  hits: ExplainHit[];
+  query_plan: string[];
+}
+
+export interface SearchError {
+  error: string;
+  detail: string;
+}
+
 export interface RetrievalDashboard {
   fusion: string;
   configuration: RetrievalConfiguration;

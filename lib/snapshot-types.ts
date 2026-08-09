@@ -56,6 +56,23 @@ export interface DeliverySummary {
 }
 
 /**
+ * One harness/hook pair over the last 7 days.
+ *
+ * The Rust side emits all six expected pairs whether or not they delivered, because absence is the
+ * finding: a pooled total showed "75 delivered" beside a green badge while Codex sat at zero on all
+ * three hooks. `last_delivered_at` is RFC 3339 here, not the 9-element array the rest of the
+ * snapshot uses for timestamps — it is serialised with `time::serde::rfc3339::option`.
+ */
+export interface DeliveryChannel {
+  harness: string;
+  event_name: string;
+  deliveries: number;
+  mean_tokens: number;
+  max_tokens: number;
+  last_delivered_at: string | null;
+}
+
+/**
  * Vector index coverage for one project.
  *
  * `model_installed` is separate from the counts deliberately. Zero embedded with no model is a
@@ -118,6 +135,7 @@ export interface ProjectDashboard {
   deliveries_today: DeliverySummary;
   deliveries_7d: DeliverySummary;
   deliveries_30d: DeliverySummary;
+  delivery_channels: DeliveryChannel[];
 }
 
 export interface DiskInfo {

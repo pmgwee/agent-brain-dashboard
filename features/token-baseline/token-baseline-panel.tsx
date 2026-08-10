@@ -74,6 +74,31 @@ export function TokenBaselinePanel() {
       Hermes: p.events_by_harness.hermes,
     })) ?? [];
 
+  // Pool the per-project channel rows into one row per harness/hook. The Rust side already emits
+  // every expected pair per project, so a pair missing here would mean a project-shaped hole, not a
+  // harness-shaped one — which is why the merge starts from the emitted keys rather than a constant.
+  const channels = (() => {
+    const merged = new Map<
+      string,
+      { harness: string; event: string; deliveries: number; tokens: number; last: string | null }
+    >();
+    for (const project of data?.projects ?? []) {
+      for (const channel of project.delivery_channels ?? []) {
+        const key = `${channel.harness}|${channel.event_name}`;
+        const row =
+          merged.get(key) ??
+          { harness: channel.harness, event: channel.event_name, deliveries: 0, tokens: 0, last: null };
+        row.deliveries += channel.deliveries;
+        row.tokens += channel.mean_tokens * channel.deliveries;
+        if (channel.last_delivered_at && (!row.last || channel.last_delivered_at > row.last)) {
+          row.last = channel.last_delivered_at;
+        }
+        merged.set(key, row);
+      }
+    }
+    return [...merged.values()];
+  })();
+
   const maxTokens =
     data?.projects.reduce(
       (m, p) => Math.max(m, p.deliveries_today.max_tokens),
@@ -92,6 +117,50 @@ export function TokenBaselinePanel() {
         <WindowTile label="Today" tokens={todayTokens} deliveries={deliveries("deliveries_today")} loading={isLoading} />
         <WindowTile label="Last 7 days" tokens={weekTokens} deliveries={deliveries("deliveries_7d")} loading={isLoading} />
         <WindowTile label="Last 30 days" tokens={monthTokens} deliveries={deliveries("deliveries_30d")} loading={isLoading} />
+      </div>
+
+      <div className="mt-5">
+        <p className="mb-2 text-xs text-muted-foreground">
+          Delivery channels, last 7 days — a total across harnesses cannot show one that has stopped
+        </p>
+        {isLoading ? (
+          <Skeleton className="h-[128px] w-full rounded-xl" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] text-xs">
+              <thead>
+                <tr className="text-left text-muted-foreground">
+                  <th className="pb-1.5 font-normal">Harness</th>
+                  <th className="pb-1.5 font-normal">Hook</th>
+                  <th className="pb-1.5 text-right font-normal">Deliveries</th>
+                  <th className="pb-1.5 text-right font-normal">Mean tokens</th>
+                  <th className="pb-1.5 text-right font-normal">Last</th>
+                </tr>
+              </thead>
+              <tbody>
+                {channels.map((c) => (
+                  <tr key={`${c.harness}|${c.event}`} className="border-t border-border/50">
+                    <td className="py-1.5 text-foreground">{c.harness}</td>
+                    <td className="py-1.5 text-muted-foreground">{c.event}</td>
+                    <td className="py-1.5 text-right tabular-nums">
+                      {c.deliveries === 0 ? (
+                        <span className="rounded-full bg-danger/15 px-2 py-0.5 text-danger">0</span>
+                      ) : (
+                        <span className="text-foreground">{formatNumber(c.deliveries)}</span>
+                      )}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums text-muted-foreground">
+                      {c.deliveries === 0 ? "—" : formatNumber(Math.round(c.tokens / c.deliveries))}
+                    </td>
+                    <td className="py-1.5 text-right tabular-nums text-muted-foreground">
+                      {c.last ? new Date(c.last).toLocaleString() : "never"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">

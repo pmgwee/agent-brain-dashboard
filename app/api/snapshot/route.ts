@@ -31,7 +31,16 @@ export const revalidate = 0;
 
 const LOCAL_TTL_MS = 30_000;
 const REMOTE_TTL_MS = 5_000;
-const SPAWN_TIMEOUT_MS = 10_000;
+/**
+ * Measured, not guessed: `brain dashboard` takes **18 s** against the current brain, and 10 s was
+ * enough when it was written. It grew because the snapshot sizes `BRAIN_HOME` and the backup root
+ * by walking them, so this ceiling rises with the corpus rather than staying still.
+ *
+ * The failure it caused is worth remembering: every local request 502'd with `brain-unreachable`,
+ * which reads as "the binary is broken" and sends you to the wrong repo. Remote mode was
+ * unaffected, so the deployed dashboard looked fine throughout.
+ */
+const SPAWN_TIMEOUT_MS = 45_000;
 const SPAWN_MAX_BUFFER = 16 * 1024 * 1024;
 const SNAPSHOT_KEY = "brain:snapshot";
 

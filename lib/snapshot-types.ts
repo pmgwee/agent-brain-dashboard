@@ -56,6 +56,23 @@ export interface DeliverySummary {
 }
 
 /**
+ * One harness/hook pair over the last 7 days.
+ *
+ * The Rust side emits all six expected pairs whether or not they delivered, because absence is the
+ * finding: a pooled total showed "75 delivered" beside a green badge while Codex sat at zero on all
+ * three hooks. `last_delivered_at` is RFC 3339 here, not the 9-element array the rest of the
+ * snapshot uses for timestamps — it is serialised with `time::serde::rfc3339::option`.
+ */
+export interface DeliveryChannel {
+  harness: string;
+  event_name: string;
+  deliveries: number;
+  mean_tokens: number;
+  max_tokens: number;
+  last_delivered_at: string | null;
+}
+
+/**
  * Vector index coverage for one project.
  *
  * `model_installed` is separate from the counts deliberately. Zero embedded with no model is a
@@ -118,6 +135,7 @@ export interface ProjectDashboard {
   deliveries_today: DeliverySummary;
   deliveries_7d: DeliverySummary;
   deliveries_30d: DeliverySummary;
+  delivery_channels: DeliveryChannel[];
 }
 
 export interface DiskInfo {
@@ -180,6 +198,196 @@ export interface DeploymentDashboard {
   up_to_date: boolean;
 }
 
+/**
+ * How retrieval is configured, and which of its stages can actually fire.
+ *
+ * Mirrors `RetrievalDashboard` in `crates/brain-cli/src/dashboard.rs` by hand — nothing enforces
+ * the correspondence, and a mismatch renders as plausible-looking wrong data.
+ */
+export interface RetrievalConfiguration {
+  rrf_k: number;
+  bm25_weight: number;
+  vector_weight: number;
+  graph_weight: number;
+  fusion_depth: number;
+  max_hits_per_session: number;
+  rerank_depth: number;
+}
+
+export interface RetrievalChannel {
+  name: string;
+  weight: number;
+  /** Whether this channel can contribute at all right now. */
+  available: boolean;
+  detail: string;
+}
+
+/**
+ * Installed and on are separate booleans because they fail differently and both silently.
+ * Installed-but-off is the normal state, and a reader shown only "installed" would reasonably
+ * conclude their searches were being re-ranked when none of them were.
+ */
+export interface RerankState {
+  installed: boolean;
+  on_by_default: boolean;
+  depth: number;
+  measured_ms_per_candidate: number;
+  detail: string;
+}
+
+/**
+ * One hit from `brain explain --json`, which is a search plus the reason it ranked where it did.
+ *
+ * The per-channel ranks are `null` when that channel did not return the hit at all, and that is the
+ * most informative thing on the row: a hit with `events_rank: null` and `memories_rank: null` was
+ * found only by meaning or by shared evidence, which is exactly what the vector and graph channels
+ * exist for and what a keyword-only search would have missed.
+ */
+export interface ExplainHit {
+  title: string;
+  /** "event" or "memory". */
+  source: string;
+  id: string;
+  fused_rank: number;
+  events_rank: number | null;
+  memories_rank: number | null;
+  rank_score: number;
+  /** A sentence naming which channel found it — written by the CLI, rendered verbatim. */
+  verdict: string;
+}
+
+export interface ExplainResult {
+  project_id: string;
+  query: string;
+  /** False when no embedding model is installed, in which case the vector channel is absent. */
+  vector_available: boolean;
+  hits: ExplainHit[];
+  query_plan: string[];
+}
+
+/**
+ * Replay projections. Mirrors `crates/brain-cli/src/replay.rs`.
+ *
+ * Timestamps here are RFC 3339 strings, not the 9-element array the snapshot uses elsewhere — the
+ * replay types serialise with `time::serde::rfc3339` because they are read by a route rather than
+ * by the snapshot bridge.
+ */
+export interface ReplaySession {
+  native_session_id: string;
+  event_count: number;
+  last_event_at: string;
+}
+
+/** One turn as the list renders it: a preview, and whether it is one. */
+export interface ReplayTurn {
+  event_id: string;
+  event_type: string;
+  harness: string;
+  occurred_at: string;
+  preview: string;
+  characters: number;
+  truncated: boolean;
+}
+
+export interface ReplayPage {
+  native_session_id: string;
+  /** The whole session, not the page — a pager with no total is a scroll bar with no thumb. */
+  total_events: number;
+  offset: number;
+  limit: number;
+  turns: ReplayTurn[];
+}
+
+/** One event whole, which is what expanding a citation fetches. Never a session. */
+export interface ReplayEvent {
+  event_id: string;
+  native_session_id: string;
+  event_type: string;
+  harness: string;
+  occurred_at: string;
+  source_locator: string;
+  git_branch: string | null;
+  git_head: string | null;
+  /** Null when the event carries no text — a state change rather than a turn. */
+  content: string | null;
+  payload: unknown;
+}
+
+export interface SearchError {
+  error: string;
+  detail: string;
+}
+
+export interface RetrievalDashboard {
+  fusion: string;
+  configuration: RetrievalConfiguration;
+  channels: RetrievalChannel[];
+  rerank: RerankState;
+}
+
+/**
+ * Mirrors `ConfigDashboard` in `crates/brain-cli/src/config_panel.rs`.
+ *
+ * Every delivery defect this project has hit had the same shape: the configuration looked right
+ * and the capability was absent. So no setting appears here without the fact that decides whether
+ * it does anything — a path with whether that file exists, a provider with whether its variable
+ * resolves. Render them as a pair or the panel is decoration.
+ */
+export interface HarnessWiring {
+  harness: string;
+  settings_path: string;
+  settings_present: boolean;
+  events: string[];
+  hook_executable: string | null;
+  hook_executable_present: boolean;
+  /** Non-zero means a second brain entry on one event: it fires twice, and both compile. */
+  duplicate_registrations: number;
+  mcp: McpWiring | null;
+  detail: string;
+}
+
+export interface McpWiring {
+  config_path: string;
+  server_name: string;
+  command: string;
+  command_present: boolean;
+}
+
+export interface ScheduledJob {
+  task_name: string;
+  cadence: string;
+  does: string;
+  installed: boolean;
+}
+
+/**
+ * A credential the brain expects in the environment — named, never valued. `present_in_this_session`
+ * is the CLI's view; the service runs under Task Scheduler with its own environment, so a false
+ * here is a question rather than a verdict and must be rendered as one.
+ */
+export interface CredentialBinding {
+  provider: string;
+  variable: string;
+  present_in_this_session: boolean;
+  detail: string;
+}
+
+export interface BudgetContract {
+  normal_tokens: [number, number];
+  hard_max_tokens: number;
+  mid_session_tokens: number;
+  mid_session_memories: number;
+  max_pushes_per_session: number;
+  detail: string;
+}
+
+export interface ConfigDashboard {
+  harnesses: HarnessWiring[];
+  schedule: ScheduledJob[];
+  credentials: CredentialBinding[];
+  budget: BudgetContract;
+}
+
 export interface DashboardSnapshot {
   schema_version: number;
   generated_at: BrainTime;
@@ -189,4 +397,6 @@ export interface DashboardSnapshot {
   projects: ProjectDashboard[];
   storage: StorageDashboard;
   health: HealthDashboard;
+  retrieval: RetrievalDashboard;
+  config: ConfigDashboard;
 }

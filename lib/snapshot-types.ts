@@ -72,6 +72,103 @@ export interface DeliveryChannel {
   last_delivered_at: string | null;
 }
 
+export type BenchmarkStatus =
+  | "proven"
+  | "inconclusive"
+  | "quality_blocked"
+  | "invalid";
+
+export interface TokenEstimate {
+  pairs: number;
+  control_tokens: number;
+  treatment_tokens: number;
+  saved_tokens: number;
+  savings_fraction: number;
+  confidence_low: number;
+  confidence_high: number;
+  bootstrap_resamples: number;
+  bootstrap_seed: number;
+}
+
+export interface QualityEstimate {
+  pairs: number;
+  control_success_fraction: number;
+  treatment_success_fraction: number;
+  difference: number;
+  one_sided_confidence_low: number;
+  critical_regressions: number;
+}
+
+export interface HarnessBenchmarkReport {
+  harness: "claude_code" | "codex";
+  tokens: TokenEstimate;
+  quality: QualityEstimate;
+}
+
+export interface ValidityCheck {
+  name: string;
+  passed: boolean;
+  detail: string;
+}
+
+export interface BenchmarkMetadata {
+  suite_id: string;
+  repository_commit: string;
+  brain_commit: string;
+  frozen_snapshot_sha256: string;
+  repeats: number;
+  tasks: number;
+  models: Partial<Record<"claude_code" | "codex", string>>;
+  harness_versions: Partial<Record<"claude_code" | "codex", string>>;
+}
+
+export interface TokenBenchmarkSummary {
+  schema_version: number;
+  run_id: string;
+  status: BenchmarkStatus;
+  statement: string;
+  completed_at: string;
+  overall: TokenEstimate | null;
+  harnesses: HarnessBenchmarkReport[];
+  overall_quality: QualityEstimate | null;
+  validity_checks: ValidityCheck[];
+  metadata?: BenchmarkMetadata;
+  pair_audit?: PairAudit[];
+}
+
+export interface PairAudit {
+  task_id: string;
+  harness: "claude_code" | "codex";
+  repeat: number;
+  control_tokens: number;
+  treatment_tokens: number;
+  control_grade: "pass" | "partial" | "fail";
+  treatment_grade: "pass" | "partial" | "fail";
+  treatment_critical_regression: boolean;
+}
+
+export interface HarnessProductionTokens {
+  harness: "claude_code" | "codex";
+  total_tokens: number;
+  sessions: number;
+  median_tokens_per_session: number;
+  cached_share: number;
+  output_share: number;
+  brain_context_delivered: number;
+  invalid_usage_records: number;
+}
+
+export interface ProductionTokenWindow {
+  days: number;
+  harnesses: HarnessProductionTokens[];
+}
+
+export interface ProductionTokenTrend {
+  observational: true;
+  statement: string;
+  windows: ProductionTokenWindow[];
+}
+
 /**
  * Vector index coverage for one project.
  *
@@ -136,6 +233,10 @@ export interface ProjectDashboard {
   deliveries_7d: DeliverySummary;
   deliveries_30d: DeliverySummary;
   delivery_channels: DeliveryChannel[];
+  /** Optional so a cached schema-v1 snapshot renders No benchmark, never zero savings. */
+  token_benchmark?: TokenBenchmarkSummary | null;
+  /** Optional so older snapshots render an unavailable observational view. */
+  production_tokens?: ProductionTokenTrend;
 }
 
 export interface DiskInfo {

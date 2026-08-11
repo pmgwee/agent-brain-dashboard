@@ -48,7 +48,7 @@ function WindowTile({
   );
 }
 
-export function TokenBaselinePanel() {
+export function ContextDeliveryPanel() {
   const { data, isLoading } = useDashboard();
 
   const sum = (key: "deliveries_today" | "deliveries_7d" | "deliveries_30d") =>
@@ -109,8 +109,8 @@ export function TokenBaselinePanel() {
   return (
     <Surface variant="elevated" className="p-5">
       <SectionHeader
-        title="Token baseline"
-        description="Cited-orientation delivery against the 1,500-token budget"
+        title="Context delivery"
+        description="Tokens injected by Second Brain, shown as delivery volume — not token savings"
       />
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">

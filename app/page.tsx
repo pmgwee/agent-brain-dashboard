@@ -6,7 +6,9 @@ import { ServiceHealthPanel } from "@/features/service-health/service-health-pan
 import { DeploymentPanel } from "@/features/deployment/deployment-panel";
 import { StoragePanel } from "@/features/storage/storage-panel";
 import { ProjectsPanel } from "@/features/projects/projects-panel";
-import { TokenBaselinePanel } from "@/features/token-baseline/token-baseline-panel";
+import { ContextDeliveryPanel } from "@/features/token-baseline/token-baseline-panel";
+import { ProductionTokenTrendPanel } from "@/features/token-savings/production-token-trend";
+import { TokenSavingsPanel } from "@/features/token-savings/token-savings-panel";
 import { CoordinationPanel } from "@/features/coordination/coordination-panel";
 import { ConfigPanel } from "@/features/config/config-panel";
 import { ReplayPanel } from "@/features/replay/replay-panel";
@@ -66,7 +68,11 @@ export default function DashboardPage() {
 
         <Reveal>
           <section id="tokens" className="scroll-mt-20">
-            <TokenBaselinePanel />
+            <div className="space-y-6">
+              <TokenSavingsPanel />
+              <ProductionTokenTrendPanel />
+              <ContextDeliveryPanel />
+            </div>
           </section>
         </Reveal>
 

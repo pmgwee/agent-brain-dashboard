@@ -92,6 +92,13 @@ function redisConfig(): { url: string; token: string } | null {
 }
 
 function chooseMode(): Mode | "not-configured" {
+  const requested = process.env.BRAIN_DASHBOARD_MODE;
+  if (requested === "local") {
+    return process.env.BRAIN_EXECUTABLE && process.env.BRAIN_HOME
+      ? "local"
+      : "not-configured";
+  }
+  if (requested === "remote") return redisConfig() ? "remote" : "not-configured";
   if (redisConfig()) return "remote";
   if (process.env.BRAIN_EXECUTABLE && process.env.BRAIN_HOME) return "local";
   return "not-configured";

@@ -48,6 +48,7 @@ const ENV_KEYS = [
   "KV_REST_API_TOKEN",
   "BRAIN_EXECUTABLE",
   "BRAIN_HOME",
+  "BRAIN_DASHBOARD_MODE",
 ] as const;
 
 describe("snapshot route — stale-while-error", () => {
@@ -61,6 +62,7 @@ describe("snapshot route — stale-while-error", () => {
     process.env.KV_REST_API_TOKEN = "token";
     delete process.env.BRAIN_EXECUTABLE;
     delete process.env.BRAIN_HOME;
+    delete process.env.BRAIN_DASHBOARD_MODE;
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-08-12T12:00:00Z"));
   });
@@ -122,5 +124,17 @@ describe("snapshot route — stale-while-error", () => {
     const res = await GET(); // immediate, within the 25s TTL
     expect(fn).toHaveBeenCalledTimes(1);
     expect(res.status).toBe(200);
+  });
+
+  it("honors an explicit local-mode override even when remote credentials exist", async () => {
+    process.env.BRAIN_DASHBOARD_MODE = "local";
+    process.env.BRAIN_EXECUTABLE = "C:/definitely-missing/brain.exe";
+    process.env.BRAIN_HOME = "C:/definitely-missing/brain-home";
+    remote.get = vi.fn().mockResolvedValue(PAYLOAD);
+
+    const res = await GET();
+    expect(res.status).toBe(502);
+    expect(await res.json()).toMatchObject({ mode: "local" });
+    expect(remote.get).not.toHaveBeenCalled();
   });
 });

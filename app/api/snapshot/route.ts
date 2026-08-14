@@ -16,6 +16,7 @@ const execFileAsync = promisify(execFile);
  *    Windows brain CLI or read the local SQLite ledgers.
  *  - **Local (dev):** spawns `brain dashboard --brain-home <BRAIN_HOME>` and
  *    parses its JSON stdout. Cached 10s server-side to match the near-real-time poll target.
+ *    Snapshot generation itself may take longer as the append-only corpus grows.
  *
  * In both modes the response body is the brain's JSON **verbatim** (shape:
  * `DashboardSnapshot`) — adding fields here would desync `lib/snapshot-types.ts`
@@ -53,15 +54,15 @@ const REMOTE_TTL_MS = 25_000;
  */
 const STALE_GRACE_MS = 5 * 60_000;
 /**
- * Measured, not guessed: `brain dashboard` takes **18 s** against the current brain, and 10 s was
- * enough when it was written. It grew because the snapshot sizes `BRAIN_HOME` and the backup root
- * by walking them, so this ceiling rises with the corpus rather than staying still.
+ * Measured, not guessed: `brain dashboard` took 30.8 s warm and more than 45 s cold against the
+ * 14 August 2026 corpus. It grew because the snapshot sizes `BRAIN_HOME` and the backup root by
+ * walking them, so this ceiling rises with the corpus rather than staying still.
  *
  * The failure it caused is worth remembering: every local request 502'd with `brain-unreachable`,
  * which reads as "the binary is broken" and sends you to the wrong repo. Remote mode was
  * unaffected, so the deployed dashboard looked fine throughout.
  */
-const SPAWN_TIMEOUT_MS = 45_000;
+const SPAWN_TIMEOUT_MS = 90_000;
 const SPAWN_MAX_BUFFER = 16 * 1024 * 1024;
 const SNAPSHOT_KEY = "brain:snapshot";
 
@@ -185,7 +186,8 @@ export async function GET() {
   try {
     const { status, body } = mode === "remote" ? await readRemote() : await readLocal();
     if (status === 200) {
-      fresh = { at: now, mode, payload: body };
+      // Freshness begins when generation completes, not when a potentially long local read starts.
+      fresh = { at: Date.now(), mode, payload: body };
       lastGood = fresh;
       return respond(body);
     }

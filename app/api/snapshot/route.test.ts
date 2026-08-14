@@ -126,6 +126,20 @@ describe("snapshot route — stale-while-error", () => {
     expect(res.status).toBe(200);
   });
 
+  it("starts the freshness window when a slow snapshot finishes", async () => {
+    remote.get = vi.fn().mockImplementation(async () => {
+      vi.setSystemTime(new Date("2026-08-12T12:00:30Z"));
+      return PAYLOAD;
+    });
+
+    await GET();
+    const fn = remote.get as ReturnType<typeof vi.fn>;
+    const res = await GET();
+
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(200);
+  });
+
   it("honors an explicit local-mode override even when remote credentials exist", async () => {
     process.env.BRAIN_DASHBOARD_MODE = "local";
     process.env.BRAIN_EXECUTABLE = "C:/definitely-missing/brain.exe";

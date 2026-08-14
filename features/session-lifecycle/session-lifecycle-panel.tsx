@@ -70,7 +70,7 @@ export function SessionLifecyclePanelView({
         description="Near-real-time hook, pull, boundary, and capture receipts — delivery counts alone do not prove a hook fired"
         actions={
           <span className="rounded-full border border-info/30 bg-info/10 px-2.5 py-1 text-[11px] text-info">
-            ≤10 s poll target
+            ≤10 s poll target; snapshot generation may be slower
           </span>
         }
       />

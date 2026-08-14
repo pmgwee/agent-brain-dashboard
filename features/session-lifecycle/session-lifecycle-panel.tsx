@@ -50,6 +50,18 @@ export function SessionLifecyclePanelView({
     ),
   };
   const truncated = projects.some((project) => project.sessions?.truncated);
+  const unattributed = projects.reduce(
+    (totals, project) => {
+      const summary = project.sessions?.unattributed_mcp;
+      if (!summary) return totals;
+      totals.requests += summary.requests;
+      totals.succeeded += summary.succeeded;
+      totals.failed += summary.failed;
+      totals.truncated ||= summary.truncated;
+      return totals;
+    },
+    { requests: 0, succeeded: 0, failed: 0, truncated: false },
+  );
 
   return (
     <Surface variant="elevated" className="p-5">
@@ -82,6 +94,19 @@ export function SessionLifecyclePanelView({
           </button>
         ))}
       </div>
+
+      {unattributed.requests > 0 ? (
+        <div className="mt-4 rounded-2xl border border-info/30 bg-info/10 p-4 text-sm text-foreground">
+          <p className="font-medium">
+            {unattributed.succeeded} successful on-demand pulls
+            {unattributed.failed > 0 ? `; ${unattributed.failed} failed` : ""}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            MCP transport did not provide a native session ID, so these verified calls cannot be assigned to a specific session without guessing.
+            {unattributed.truncated ? " This seven-day count is bounded." : " Seven-day window."}
+          </p>
+        </div>
+      ) : null}
 
       {loading ? (
         <Skeleton className="mt-4 h-48 w-full rounded-2xl" />

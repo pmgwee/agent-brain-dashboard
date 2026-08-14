@@ -47,6 +47,15 @@ function project(): ProjectDashboard {
         }),
       ],
       historical_uninstrumented: [],
+      unattributed_mcp: {
+        requests: 8,
+        succeeded: 8,
+        failed: 0,
+        last_observed_at: "2026-08-14T10:58:54Z",
+        window_days: 7,
+        truncated: false,
+        detail: "MCP transport did not provide a native session ID.",
+      },
       truncated: true,
     },
   } as ProjectDashboard;
@@ -64,6 +73,8 @@ describe("SessionLifecyclePanelView", () => {
     }
     expect(screen.queryByText(/failed/i)).not.toBeInTheDocument();
     expect(screen.getByText(/This snapshot is bounded/)).toBeInTheDocument();
+    expect(screen.getByText(/8 successful on-demand pulls/i)).toBeInTheDocument();
+    expect(screen.getByText(/cannot be assigned to a specific session/i)).toBeInTheDocument();
   });
 
   test("switches between active, stale-open, and closed session tabs", () => {

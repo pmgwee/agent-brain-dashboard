@@ -113,7 +113,19 @@ export interface SessionDashboard {
   stale_open: SessionStatus[];
   recent_closed: SessionStatus[];
   historical_uninstrumented: SessionStatus[];
+  /** Optional so an older cached schema-v3 snapshot remains renderable. */
+  unattributed_mcp?: UnattributedMcpSummary;
   truncated: boolean;
+}
+
+export interface UnattributedMcpSummary {
+  requests: number;
+  succeeded: number;
+  failed: number;
+  last_observed_at: string | null;
+  window_days: number;
+  truncated: boolean;
+  detail: string;
 }
 
 export interface BrainAlert {

@@ -15,7 +15,7 @@ const execFileAsync = promisify(execFile);
  *    This is what lets the dashboard run on Vercel, which cannot spawn the
  *    Windows brain CLI or read the local SQLite ledgers.
  *  - **Local (dev):** spawns `brain dashboard --brain-home <BRAIN_HOME>` and
- *    parses its JSON stdout. Cached 30s server-side so polling is cheap.
+ *    parses its JSON stdout. Cached 10s server-side to match the near-real-time poll target.
  *
  * In both modes the response body is the brain's JSON **verbatim** (shape:
  * `DashboardSnapshot`) — adding fields here would desync `lib/snapshot-types.ts`
@@ -29,7 +29,7 @@ const execFileAsync = promisify(execFile);
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const LOCAL_TTL_MS = 30_000;
+const LOCAL_TTL_MS = 10_000;
 /**
  * How long a fresh remote read is served without re-reading Upstash.
  *

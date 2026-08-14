@@ -13,6 +13,7 @@ import { CoordinationPanel } from "@/features/coordination/coordination-panel";
 import { ConfigPanel } from "@/features/config/config-panel";
 import { ReplayPanel } from "@/features/replay/replay-panel";
 import { RetrievalPanel } from "@/features/retrieval/retrieval-panel";
+import { SessionLifecyclePanel } from "@/features/session-lifecycle/session-lifecycle-panel";
 
 export default function DashboardPage() {
   return (
@@ -51,6 +52,12 @@ export default function DashboardPage() {
         <Reveal>
           <section id="projects" className="scroll-mt-20">
             <ProjectsPanel />
+          </section>
+        </Reveal>
+
+        <Reveal>
+          <section id="sessions" className="scroll-mt-20">
+            <SessionLifecyclePanel />
           </section>
         </Reveal>
 

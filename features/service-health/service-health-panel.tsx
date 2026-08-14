@@ -18,6 +18,7 @@ import { Surface } from "@/components/ui/surface";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BrainAlerts } from "@/features/alerts/brain-alerts";
 
 type Tone = "success" | "info" | "danger";
 
@@ -204,6 +205,10 @@ export function ServiceHealthPanel() {
           </div>
         </div>
       ) : null}
+
+      <div className="mt-4">
+        <BrainAlerts />
+      </div>
     </Surface>
   );
 }

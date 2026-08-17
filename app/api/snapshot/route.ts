@@ -62,7 +62,7 @@ const STALE_GRACE_MS = 5 * 60_000;
  * which reads as "the binary is broken" and sends you to the wrong repo. Remote mode was
  * unaffected, so the deployed dashboard looked fine throughout.
  */
-const SPAWN_TIMEOUT_MS = 90_000;
+const SPAWN_TIMEOUT_MS = 240_000;
 const SPAWN_MAX_BUFFER = 16 * 1024 * 1024;
 const SNAPSHOT_KEY = "brain:snapshot";
 

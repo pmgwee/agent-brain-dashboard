@@ -72,6 +72,71 @@ export interface DeliveryChannel {
   last_delivered_at: string | null;
 }
 
+export type SessionLifecycleState =
+  | "active"
+  | "stale_open"
+  | "closed"
+  | "historical_uninstrumented";
+
+export type SessionChannelState =
+  | "delivered"
+  | "healthy_silence"
+  | "failed"
+  | "pending"
+  | "not_requested"
+  | "missing"
+  | "boundary_stored"
+  | "capture_caught_up"
+  | "historical_uninstrumented";
+
+export interface SessionChannelStatus {
+  state: SessionChannelState;
+  last_observed_at: string | null;
+  detail: string;
+}
+
+export interface SessionStatus {
+  harness: "claude-code" | "codex" | "hermes" | string;
+  native_session_id: string;
+  state: SessionLifecycleState;
+  first_observed_at: string;
+  last_observed_at: string;
+  startup: SessionChannelStatus;
+  prompt_push: SessionChannelStatus;
+  mcp_pull: SessionChannelStatus;
+  session_end: SessionChannelStatus;
+  capture: SessionChannelStatus;
+}
+
+export interface SessionDashboard {
+  active: SessionStatus[];
+  stale_open: SessionStatus[];
+  recent_closed: SessionStatus[];
+  historical_uninstrumented: SessionStatus[];
+  /** Optional so an older cached schema-v3 snapshot remains renderable. */
+  unattributed_mcp?: UnattributedMcpSummary;
+  truncated: boolean;
+}
+
+export interface UnattributedMcpSummary {
+  requests: number;
+  succeeded: number;
+  failed: number;
+  last_observed_at: string | null;
+  window_days: number;
+  truncated: boolean;
+  detail: string;
+}
+
+export interface BrainAlert {
+  code: string;
+  severity: "critical" | "warning" | "info" | string;
+  project_id: string | null;
+  native_session_id: string | null;
+  message: string;
+  repair: string;
+}
+
 export type BenchmarkStatus =
   | "proven"
   | "inconclusive"
@@ -97,6 +162,90 @@ export interface QualityEstimate {
   difference: number;
   one_sided_confidence_low: number;
   critical_regressions: number;
+}
+
+export type GoalStatus =
+  | "proven"
+  | "inconclusive"
+  | "regressed"
+  | "invalid"
+  | "not_run";
+
+export type BenchmarkCondition = "c0" | "c1" | "c2" | "c3" | "c4";
+
+export interface RatioOfSumsEstimate {
+  samples: number;
+  baseline_total: number;
+  treatment_total: number;
+  absolute_reduction: number;
+  reduction_fraction: number;
+  reduction_percent: number;
+  confidence_low: number;
+  confidence_high: number;
+  confidence_low_percent: number;
+  confidence_high_percent: number;
+  bootstrap_resamples: number;
+  bootstrap_seed: number;
+}
+
+export interface PassRateEstimate {
+  samples: number;
+  baseline_pass_fraction: number;
+  treatment_pass_fraction: number;
+  difference: number;
+  difference_percentage_points: number;
+  confidence_low: number;
+  confidence_high: number;
+  historical_difference: number | null;
+  historical_confidence_low: number | null;
+  critical_regressions: number;
+}
+
+export interface GoalEstimate<T> {
+  status: GoalStatus;
+  estimate: T | null;
+  harness_estimates: Partial<Record<"claude_code" | "codex", T>>;
+  invalid_reasons: string[];
+}
+
+export interface RetrievalContrastMetrics {
+  precision_at_5_percent: number;
+  recall_at_5_percent: number;
+  citation_precision_percent: number;
+  faithfulness_percent: number;
+  cross_project_leakage_percent: number;
+  stale_contradiction_percent: number;
+}
+
+export interface ThreeGoalContrastReport {
+  contrast_id: string;
+  baseline: BenchmarkCondition;
+  treatment: BenchmarkCondition;
+  tokens: GoalEstimate<RatioOfSumsEstimate>;
+  speed: GoalEstimate<RatioOfSumsEstimate>;
+  quality: GoalEstimate<PassRateEstimate>;
+  retrieval: RetrievalContrastMetrics | null;
+  intention_to_treat: {
+    complete_pairs: number;
+    missing_pairs: number;
+    invalid_token_samples: number;
+    invalid_time_samples: number;
+    timed_out_samples: number;
+    harness_failure_samples: number;
+  };
+  mcp_adoption: {
+    assigned: number;
+    called: number;
+    adoption_percent: number | null;
+  };
+}
+
+export interface ThreeGoalBenchmarkReport {
+  schema_version: number;
+  bootstrap_resamples: number;
+  bootstrap_seed: number;
+  statement: string;
+  contrasts: ThreeGoalContrastReport[];
 }
 
 export interface HarnessBenchmarkReport {
@@ -235,6 +384,10 @@ export interface ProjectDashboard {
   delivery_channels: DeliveryChannel[];
   /** Optional so a cached schema-v1 snapshot renders No benchmark, never zero savings. */
   token_benchmark?: TokenBenchmarkSummary | null;
+  /** Optional in cached schema-v2 snapshots. Missing means Not measured, never zero. */
+  benchmark_goals?: ThreeGoalBenchmarkReport | null;
+  /** Optional in cached schema-v2 snapshots. */
+  sessions?: SessionDashboard;
   /** Optional so older snapshots render an unavailable observational view. */
   production_tokens?: ProductionTokenTrend;
 }
@@ -452,6 +605,11 @@ export interface McpWiring {
   server_name: string;
   command: string;
   command_present: boolean;
+  /** Optional in cached schema-v2 snapshots. */
+  configured?: boolean;
+  /** Null means the harness does not expose connection approval read-only. */
+  approved_or_connected?: boolean | null;
+  status?: string;
 }
 
 export interface ScheduledJob {
@@ -500,4 +658,6 @@ export interface DashboardSnapshot {
   health: HealthDashboard;
   retrieval: RetrievalDashboard;
   config: ConfigDashboard;
+  /** Optional so cached schema-v2 snapshots remain renderable. */
+  active_alerts?: BrainAlert[];
 }

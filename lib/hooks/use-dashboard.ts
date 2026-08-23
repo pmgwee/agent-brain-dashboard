@@ -6,15 +6,15 @@ import { fetchSnapshot } from "@/lib/brain";
 import type { DashboardSnapshot } from "@/lib/snapshot-types";
 
 /**
- * Live snapshot stream. Polls the API bridge every 30s; the bridge itself
- * caches the subprocess result 30s server-side, so polling is cheap.
+ * Near-real-time snapshot stream. Ten seconds is a polling target, not a streaming guarantee;
+ * the generated timestamp remains the authority when the producer or CLI is slower.
  */
 export function useDashboard() {
   return useQuery<DashboardSnapshot>({
     queryKey: ["dashboard-snapshot"],
     queryFn: ({ signal }) => fetchSnapshot(signal),
-    staleTime: 30_000,
-    refetchInterval: 30_000,
+    staleTime: 10_000,
+    refetchInterval: 10_000,
     refetchOnWindowFocus: false,
     retry: 1,
   });

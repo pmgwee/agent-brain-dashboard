@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderGit2 } from "lucide-react";
+import { AlertTriangle, FolderGit2, RotateCw } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatBytes, formatNumber, formatRelativeTime, parseBrainTime } from "@/lib/brain";
@@ -14,6 +14,7 @@ import type {
 } from "@/lib/snapshot-types";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp } from "@/components/ui/count-up";
 import { Stagger, StaggerItem } from "@/components/ui/stagger";
@@ -311,7 +312,7 @@ function ProjectCardSkeleton() {
 }
 
 export function ProjectsPanel() {
-  const { data, isLoading } = useDashboard();
+  const { data, isLoading, isError, refetch } = useDashboard();
   const projects = data?.projects ?? [];
 
   return (
@@ -321,7 +322,33 @@ export function ProjectsPanel() {
         description="Registered projects, event throughput, and provider state"
       />
 
-      {projects.length === 0 && !isLoading ? (
+      {/*
+        A failed snapshot fetch is not "no projects". The panel used to collapse both into the
+        same empty state, so a transient 502 rendered "No projects registered" beside a brain that
+        had three — which reads as broken and sends you looking in the wrong place. Distinguish:
+        an unreachable brain gets an error + retry; only a brain with zero registered projects
+        gets the registration prompt.
+      */}
+      {isError && !data ? (
+        <div className="mt-4 rounded-2xl border border-border/60 bg-surface/40">
+          <EmptyState
+            icon={AlertTriangle}
+            title="Couldn't load projects"
+            description="The brain snapshot didn't arrive — it's usually briefly unreachable and retries on its own."
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => refetch()}
+              >
+                <RotateCw className="size-3.5" aria-hidden="true" />
+                Retry
+              </Button>
+            }
+          />
+        </div>
+      ) : projects.length === 0 && !isLoading ? (
         <div className="mt-4 rounded-2xl border border-border/60 bg-surface/40">
           <EmptyState
             icon={FolderGit2}

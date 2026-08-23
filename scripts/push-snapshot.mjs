@@ -25,14 +25,14 @@ import { Redis } from "@upstash/redis";
 
 const execFileAsync = promisify(execFile);
 
-// Measured: `brain dashboard` takes 18 s against the current brain — it sizes BRAIN_HOME and the
-// backup root by walking them, so this ceiling rises with the corpus rather than staying still.
-//
-// At 10 s every push silently timed out, Redis kept serving a snapshot from before the timeout was
-// crossed, and the deployed dashboard rendered a skeleton forever for any field added since. That
-// is the worst shape of failure here: the page looked like it was loading, not like it was stale.
-// Same defect, same day, as the API route's own spawn timeout.
-const SPAWN_TIMEOUT_MS = 45_000;
+// Measured: `brain dashboard` sizes BRAIN_HOME and the backup root by walking them, so this
+// ceiling rises with the corpus rather than staying still. Observed 2026-08-17: at ~430k walked
+// files the run crossed 45 s and every push after 08:02 timed out silently — Redis kept serving
+// the 08:02 snapshot while the root grew 2.26 GiB/hour, the third freeze of this exact shape
+// (10 s, then 45 s, now this). Four minutes holds the worst case the retention cap can produce
+// (~66 clean snapshots ≈ 600k files ≈ 90 s) with headroom; the durable fix is summing the
+// per-snapshot inventories instead of walking the tree at all.
+const SPAWN_TIMEOUT_MS = 240_000;
 const SPAWN_MAX_BUFFER = 16 * 1024 * 1024;
 const SNAPSHOT_KEY = "brain:snapshot";
 const PUSHED_AT_KEY = "brain:snapshot:pushed_at";

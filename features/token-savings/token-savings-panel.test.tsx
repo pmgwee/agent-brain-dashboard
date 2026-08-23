@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import type {
   BenchmarkStatus,
   ProjectDashboard,
+  ThreeGoalBenchmarkReport,
   TokenBenchmarkSummary,
 } from "@/lib/snapshot-types";
 import { MeasuredTokenSavingsPanelView } from "./token-savings-panel";
@@ -102,12 +103,76 @@ function harness(harnessName: "claude_code" | "codex", savings: number) {
   };
 }
 
-function project(tokenBenchmark: TokenBenchmarkSummary | null): ProjectDashboard {
+function project(
+  tokenBenchmark: TokenBenchmarkSummary | null,
+  benchmarkGoals?: ThreeGoalBenchmarkReport,
+): ProjectDashboard {
   return {
     project_id: "project-1",
     display_name: "Agent Brain",
     token_benchmark: tokenBenchmark,
+    benchmark_goals: benchmarkGoals,
   } as ProjectDashboard;
+}
+
+function threeGoals(): ThreeGoalBenchmarkReport {
+  const ratio = (reductionPercent: number) => ({
+    samples: 320,
+    baseline_total: 100_000,
+    treatment_total: 100_000 - reductionPercent * 1_000,
+    absolute_reduction: reductionPercent * 1_000,
+    reduction_fraction: reductionPercent / 100,
+    reduction_percent: reductionPercent,
+    confidence_low: 0.05,
+    confidence_high: 0.15,
+    confidence_low_percent: 5,
+    confidence_high_percent: 15,
+    bootstrap_resamples: 10_000,
+    bootstrap_seed: 42,
+  });
+  const passRate = {
+    samples: 320,
+    baseline_pass_fraction: 0.8,
+    treatment_pass_fraction: 0.86,
+    difference: 0.06,
+    difference_percentage_points: 6,
+    confidence_low: 0.02,
+    confidence_high: 0.1,
+    historical_difference: 0.07,
+    historical_confidence_low: 0.05,
+    critical_regressions: 0,
+  };
+  const contrast = (id: string, baseline: "c0" | "c1" | "c2" | "c3", treatment: "c1" | "c2" | "c3" | "c4") => ({
+    contrast_id: id,
+    baseline,
+    treatment,
+    tokens: { status: "proven" as const, estimate: ratio(12), harness_estimates: {}, invalid_reasons: [] },
+    speed: { status: "proven" as const, estimate: ratio(11), harness_estimates: {}, invalid_reasons: [] },
+    quality: { status: "proven" as const, estimate: passRate, harness_estimates: {}, invalid_reasons: [] },
+    retrieval: null,
+    intention_to_treat: {
+      complete_pairs: 320,
+      missing_pairs: 0,
+      invalid_token_samples: 0,
+      invalid_time_samples: 0,
+      timed_out_samples: 0,
+      harness_failure_samples: 0,
+    },
+    mcp_adoption: { assigned: 320, called: 240, adoption_percent: 75 },
+  });
+  return {
+    schema_version: 3,
+    bootstrap_resamples: 10_000,
+    bootstrap_seed: 42,
+    statement: "Each goal is evaluated independently.",
+    contrasts: [
+      contrast("c1_vs_c0", "c0", "c1"),
+      contrast("c2_vs_c1", "c1", "c2"),
+      contrast("c3_vs_c2", "c2", "c3"),
+      contrast("c4_vs_c3", "c3", "c4"),
+      contrast("c4_vs_c0", "c0", "c4"),
+    ],
+  };
 }
 
 test.each([
@@ -144,4 +209,23 @@ test("keeps a failed harness visible instead of hiding it behind combined data",
   render(<MeasuredTokenSavingsPanelView projects={[project(summary("quality_blocked"))]} />);
   expect(screen.getByText("-5.0%")).toBeInTheDocument();
   expect(screen.getByText("Quality blocked")).toBeInTheDocument();
+});
+
+test("renders three independent C4-C0 goals and all incremental component contrasts", () => {
+  render(<MeasuredTokenSavingsPanelView projects={[project(summary("proven"), threeGoals())]} />);
+  expect(screen.getByText("Net native tokens")).toBeInTheDocument();
+  expect(screen.getByText("End-to-end coding time")).toBeInTheDocument();
+  expect(screen.getByText("Final-answer quality")).toBeInTheDocument();
+  expect(screen.getAllByText("12.0%").length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText("11.0%").length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText("+6.0 pp").length).toBeGreaterThanOrEqual(1);
+  for (const id of ["c1_vs_c0", "c2_vs_c1", "c3_vs_c2", "c4_vs_c3"]) {
+    expect(screen.getByText(id)).toBeInTheDocument();
+  }
+});
+
+test("renders not-run three-goal results as Not measured, never zero", () => {
+  render(<MeasuredTokenSavingsPanelView projects={[project(null)]} />);
+  expect(screen.getAllByText("Not measured").length).toBeGreaterThanOrEqual(3);
+  expect(screen.queryByText("0.0%")).not.toBeInTheDocument();
 });

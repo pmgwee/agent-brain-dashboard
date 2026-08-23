@@ -81,7 +81,7 @@ export function DashboardHeader() {
           {generated ? (
             <>
               <p className="text-xs text-muted-foreground">
-                Updated {formatRelativeTime(generated)}
+                Near-real-time · updated {formatRelativeTime(generated)}
               </p>
               <p className="text-[11px] text-muted-foreground/80">
                 {formatAbsolute(generated)}
